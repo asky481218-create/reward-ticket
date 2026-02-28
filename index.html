@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>ご褒美チケット管理</title>
+
+    <!-- PWA追加部分 -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#aadd33">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('sw.js');
+        });
+      }
+    </script>
+    <!-- /PWA追加部分 -->
+
+    <style>
+        :root {
+            --bg-main: #fdfafb;
+            --bg-outer: #333;
+            --bg-card: #fff;
+            --sunday-color: #ff6b6b;
+            --saturday-color: #4dabf7;
+            --text-main: #333333;
+            --accent: #aadd33;
+            --accent-light: rgba(170, 221, 51, 0.15);
+            --today-border: #aadd33;
+            --bg-btn-neutral: rgba(0,0,0,0.05);
+            --font-family: 'Hiragino Maru Gothic ProN', 'Rounded Mplus 1c', 'Meiryo', sans-serif;
+        }
+
+        .dark-mode {
+            --bg-main: #1a1a1a;
+            --bg-outer: #000;
+            --bg-card: #2d2d2d;
+            --text-main: #ffffff;
+            --today-border: #ccff66;
+            --accent: #ccff66;
+            --accent-light: rgba(204, 255, 102, 0.15);
+            --bg-btn-neutral: rgba(255,255,255,0.15);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; font-family: var(--font-family); font-weight: 700; }
+        
+        body {
+            margin: 0; padding: 0; background-color: var(--bg-outer);
+            display: flex; justify-content: center; align-items: center;
+            height: 100dvh; color: var(--text-main); overflow: hidden;
+            transition: background 0.3s;
+        }
+
+        .phone-container {
+            height: 95dvh; aspect-ratio: 9 / 16; max-width: 100vw;
+            background-color: var(--bg-main); position: relative;
+            display: flex; flex-direction: column;
+            box-shadow: 0 0 20px rgba(0,0,0,0.3); border-radius: 10px; overflow: hidden;
+        }
+
+        header {
+            flex-shrink: 0; padding: 10px 15px; background: var(--bg-card);
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 2px solid rgba(0,0,0,0.05);
+        }
+        .month-label { font-size: 1.2rem; color: var(--accent); }
+        .nav-btn { background: var(--accent-light); border: none; border-radius: 50%; width: 36px; height: 36px; cursor: pointer; color: var(--accent); font-size: 1rem; }
+
+        .calendar-container {
+            flex: 1; padding: 5px; overflow-y: auto; background: var(--bg-main);
+            -ms-overflow-style: none; scrollbar-width: none;
+        }
+        .calendar-container::-webkit-scrollbar { display: none; }
+
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; }
+        .weekday { text-align: center; font-size: 0.7rem; padding: 5px 0; color: var(--text-main); }
+        .day {
+            min-height: 55px; border-radius: 4px; background: var(--bg-card);
+            padding: 2px; font-size: 0.8rem; position: relative;
+            display: flex; flex-direction: column; align-items: center; cursor: pointer;
+            color: var(--text-main);
+        }
+        .day.today { outline: 2px solid var(--today-border); outline-offset: -2px; background: var(--accent-light); }
+        .sun { color: var(--sunday-color) !important; }
+        .sat { color: var(--saturday-color) !important; }
+        .other-month { opacity: 0.3; }
+
+        .dot-box { display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; margin-top: 2px; }
+        .dot { width: 6px; height: 6px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.05); }
+
+        .today-usage-area {
+            background: var(--bg-card); padding: 10px 15px; 
+            border-top: 1px solid rgba(0,0,0,0.05);
+            min-height: 80px; flex-shrink: 0;
+            display: flex; flex-direction: column;
+        }
+        .today-usage-label { font-size: 0.8rem; color: var(--text-main); opacity: 0.7; margin-bottom: 5px; }
+        .today-usage-list { display: flex; flex-wrap: wrap; gap: 8px; overflow-y: auto; max-height: 100px; }
+        .usage-tag { padding: 4px 10px; border-radius: 15px; color: #fff; font-size: 0.8rem; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+
+        #activeTimerBanner {
+            background: #fffbe6; padding: 8px; text-align: center; font-size: 0.8rem;
+            border-bottom: 1px solid #ffe58f; cursor: pointer; display: none; color: #856404;
+        }
+
+        .action-area { 
+            flex-shrink: 0; padding: 15px; background: var(--bg-card);
+            border-top-left-radius: 20px; border-top-right-radius: 20px;
+            box-shadow: 0 -3px 10px rgba(0,0,0,0.05);
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        
+        .full-btn { 
+            width: 100%; padding: 15px; border: none; border-radius: 12px; font-size: 1rem; 
+            cursor: pointer; transition: transform 0.1s; 
+            color: var(--text-main); 
+        }
+        .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        
+        .btn-neutral { background-color: var(--bg-btn-neutral); }
+        .btn-setting { background-color: #e0e0e0; color: #333; }
+        .btn-report { background-color: #ffd700; color: #333; }
+        .btn-add { background-color: #4dabf7; color: #333; }
+        .btn-use { background-color: var(--accent); color: #333; box-shadow: 0 3px 0 rgba(0,0,0,0.2); }
+
+        .overlay {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7); display: none; justify-content: center; align-items: center; z-index: 100;
+        }
+        .modal {
+            width: 90%; max-height: 85%; background: var(--bg-card); border-radius: 20px;
+            padding: 20px; overflow-y: auto; -ms-overflow-style: none; scrollbar-width: none;
+            color: var(--text-main);
+        }
+        .modal::-webkit-scrollbar { display: none; }
+        .modal-title { font-size: 1.1rem; margin-bottom: 15px; text-align: center; color: var(--accent); }
+
+        input, select { width: 100%; padding: 10px; margin: 5px 0; border: 1px solid rgba(0,0,0,0.1); border-radius: 8px; font-size: 0.9rem; background: var(--bg-main); color: var(--text-main); }
+        .ticket-card { background: var(--bg-main); border: 1px solid rgba(0,0,0,0.05); padding: 10px; border-radius: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 0.9rem; color: var(--text-main); }
+        
+        .timer-display { font-size: 3rem; text-align: center; margin: 20px 0; color: var(--accent); font-family: monospace; }
+        .delete-btn { color: #ff6b6b; border: none; background: none; font-size: 0.8rem; cursor: pointer; }
+        .disabled { filter: grayscale(1); opacity: 0.5; pointer-events: none; }
+
+        .admin-only { display: block; }
+        .is-child-mode .admin-only { display: none !important; }
+        .is-child-mode #mainUseBtn { display: none !important; }
+
+        .timer-stop-container { display: block; }
+        .is-child-mode .timer-stop-container { display: none; }
+        .is-child-mode .timer-stop-container.alarm-active { display: block !important; }
+
+        .mode-badge { font-size: 0.6rem; padding: 2px 6px; border-radius: 10px; background: rgba(0,0,0,0.05); color: #999; margin-left: 5px; vertical-align: middle; }
+        .is-child-mode .mode-badge { background: var(--accent); color: #fff; }
+        
+        .report-item { margin-bottom: 12px; }
+        .bar-bg { width: 100%; height: 8px; background: rgba(0,0,0,0.05); border-radius: 4px; overflow: hidden; margin-top: 4px; }
+        .bar-fill { height: 100%; transition: width 0.5s ease; }
+    </style>
+</head>
+<body id="mainBody">
+
+<div class="phone-container">
+    <header>
+        <button class="nav-btn" onclick="moveMonth(-1)">＜</button>
+        <div class="month-label"><span id="currentMonthLabel">0000年0月</span><span id="childModeBadge" class="mode-badge">通常</span></div>
+        <button class="nav-btn" onclick="moveMonth(1)">＞</button>
+    </header>
+
+    <div id="activeTimerBanner" onclick="handleBannerClick()">
+        ⏳ タイマー進行中: <span id="bannerTime">00:00</span>
+    </div>
+
+    <div class="calendar-container">
+        <div class="calendar-grid" id="calendarGrid"></div>
+    </div>
+
+    <div class="today-usage-area">
+        <div class="today-usage-label">今日使ったチケット</div>
+        <div id="todayUsageList" class="today-usage-list"></div>
+    </div>
+
+    <div class="action-area">
+        <div class="btn-row">
+            <button class="full-btn btn-setting" onclick="openModal('settingModal')">設定</button>
+            <button class="full-btn btn-report" onclick="openModal('reportModal')">集計</button>
+        </div>
+        <div class="btn-row">
+            <button class="full-btn btn-add admin-only" onclick="openModal('addTicketModal')">追加</button>
+            <button id="mainUseBtn" class="full-btn btn-use" onclick="handleUseBtnClick()">使用する！</button>
+        </div>
+    </div>
+
+    <div id="settingModal" class="overlay" onclick="closeModal(event)">
+        <div class="modal" onclick="event.stopPropagation()">
+            <span class="modal-title">アプリ設定</span>
+            <div style="background: rgba(0,0,0,0.03); padding: 10px; border-radius: 10px; margin-bottom: 15px;">
+                <label style="font-size: 0.8rem;">ダークモード</label>
+                <button id="darkToggleBtn" class="full-btn btn-neutral" onclick="toggleDarkMode()" style="margin-top:5px; padding:8px;">切り替え</button>
+                <hr style="border:0; border-top:1px solid rgba(0,0,0,0.1); margin:10px 0;">
+                <label style="font-size: 0.8rem;">子供モード (制限)</label>
+                <button id="modeToggleBtn" class="full-btn btn-neutral" onclick="requestModeChange()" style="margin-top:5px; padding:8px;">切り替える</button>
+            </div>
+            <div class="admin-only" style="margin-top:20px;">
+                <span class="modal-title" style="font-size:0.9rem;">登録済みチケット一覧</span>
+                <div id="ticketListSetting" style="margin-top:10px;"></div>
+            </div>
+            <button class="full-btn btn-neutral" onclick="closeModal()" style="margin-top:15px;">閉じる</button>
+        </div>
+    </div>
+
+    <div id="addTicketModal" class="overlay" onclick="closeModal(event)">
+        <div class="modal" onclick="event.stopPropagation()">
+            <span class="modal-title">新規チケット追加</span>
+            <input type="text" id="tkName" placeholder="チケット名">
+            <input type="number" id="tkLimit" value="3" min="1" placeholder="週の上限枚数">
+            <input type="number" id="tkTimer" placeholder="タイマー(分・任意)" min="1">
+            <label style="font-size:0.8rem; margin-top:5px; display:block;">リセット曜日</label>
+            <select id="tkResetDay">
+                <option value="1">月曜日</option><option value="2">火曜日</option><option value="3">水曜日</option>
+                <option value="4">木曜日</option><option value="5">金曜日</option><option value="6">土曜日</option>
+                <option value="0">日曜日</option>
+            </select>
+            <div style="margin: 10px 0; font-size:0.8rem;">色を選択:</div>
+            <div class="color-selector" id="colorSelector" style="display:grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 20px;"></div>
+            <button class="full-btn btn-use" onclick="addTicket()">登録する</button>
+        </div>
+    </div>
+
+    <div id="reportModal" class="overlay" onclick="closeModal(event)">
+        <div class="modal" onclick="event.stopPropagation()">
+            <span class="modal-title">今月の集計</span>
+            <div id="reportContent"></div>
+            <button class="full-btn btn-neutral" onclick="closeModal()" style="margin-top:15px;">閉じる</button>
+        </div>
+    </div>
+
+    <div id="pwModal" class="overlay"><div class="modal"><span class="modal-title" id="pwTitle">認証</span><input type="password" id="pwInput" maxlength="4" pattern="\d*" inputmode="numeric" style="text-align:center; font-size:1.5rem; letter-spacing: 1rem; color:var(--text-main);"><div class="btn-row"><button class="full-btn btn-neutral" onclick="closeModal()">戻る</button><button class="full-btn btn-use" onclick="confirmPw()">確定</button></div></div></div>
+    
+    <div id="useModal" class="overlay" onclick="closeModal(event)"><div class="modal" onclick="event.stopPropagation()"><span class="modal-title" id="ticketUsageTitle">チケット使用</span><div id="useList"></div></div></div>
+    
+    <div id="timerModal" class="overlay" onclick="handleTimerOverlayClick(event)"><div class="modal" onclick="event.stopPropagation()"><span class="modal-title" id="timerTitle">タイマー</span><div class="timer-display" id="timerDisplay">00:00</div><div id="timerStopContainer" class="timer-stop-container"><button class="full-btn btn-use" onclick="stopTimer()">タイマーを終了する</button></div><p id="timerChildMsg" style="display:none; text-align:center; font-size:0.8rem; color:#999;">（子供モード中は終了できません）</p></div></div>
+    
+    <div id="historyModal" class="overlay" onclick="closeModal(event)"><div class="modal" onclick="event.stopPropagation()"><span class="modal-title" id="historyDateTitle">履歴</span><div id="historyItems"></div></div></div>
+</div>
+
+<audio id="alarmSound" src="audio/alarm.mp3" preload="auto"></audio>
+
+<script>
+    const COLORS = ['#FFADAD', '#FFD6A5', '#FDFFB6', '#CAFFBF', '#9BF6FF', '#A0C4FF', '#BDB2FF', '#FFC6FF', '#C1E1C1', '#FFB347'];
+    const DAY_NAMES = ['日', '月', '火', '水', '木', '金', '土'];
+    let selectedColor = COLORS[0];
+    let state = { viewDate: new Date(), tickets: [], logs: [], activeTimer: null, isChildMode: false, password: "", isDarkMode: false };
+    let timerInterval = null;
+    let isAlarming = false;
+
+    function init() {
+        const saved = localStorage.getItem('reward_ticket_v_final_notif');
+        if (saved) {
+            const parsed = JSON.parse(saved);
+            Object.assign(state, parsed);
+            state.viewDate = new Date(); 
+        }
+        if(state.isDarkMode) document.body.classList.add('dark-mode');
+        applyModeUI();
+        initColorPicker();
+        render();
+        if (state.activeTimer) startTimerLogic();
+    }
+
+    function save() { localStorage.setItem('reward_ticket_v_final_notif', JSON.stringify(state)); }
+
+    function toggleDarkMode() {
+        state.isDarkMode = !state.isDarkMode;
+        document.body.classList.toggle('dark-mode', state.isDarkMode);
+        save();
+        render(); 
+        initColorPicker();
+    }
+
+    function applyModeUI() {
+        const body = document.getElementById('mainBody');
+        const badge = document.getElementById('childModeBadge');
+        const timerMsg = document.getElementById('timerChildMsg');
+        const stopBtnBox = document.getElementById('timerStopContainer');
+        if (state.isChildMode) {
+            body.classList.add('is-child-mode');
+            badge.innerText = "子供モード";
+            if (isAlarming) { stopBtnBox.classList.add('alarm-active'); timerMsg.style.display = "none"; }
+            else { stopBtnBox.classList.remove('alarm-active'); timerMsg.style.display = "block"; }
+        } else {
+            body.classList.remove('is-child-mode');
+            badge.innerText = "通常";
+            timerMsg.style.display = "none";
+            stopBtnBox.classList.remove('alarm-active');
+        }
+    }
+
+    function render() {
+        const y = state.viewDate.getFullYear(), m = state.viewDate.getMonth();
+        document.getElementById('currentMonthLabel').innerText = `${y}年${m + 1}月`;
+        const g = document.getElementById('calendarGrid'); g.innerHTML = '';
+        ['日','月','火','水','木','金','土'].forEach((w, i) => g.innerHTML += `<div class="weekday ${i===0?'sun':''} ${i===6?'sat':''}">${w}</div>`);
+        const f = new Date(y, m, 1).getDay(), ld = new Date(y, m + 1, 0).getDate();
+        for (let i = 0; i < f; i++) g.innerHTML += '<div class="day other-month"></div>';
+        
+        const todayStr = `${new Date().getFullYear()}-${new Date().getMonth()+1}-${new Date().getDate()}`;
+        
+        for (let d = 1; d <= ld; d++) {
+            const div = document.createElement('div');
+            const dateStr = `${y}-${m+1}-${d}`;
+            div.className = `day ${todayStr === dateStr ? 'today' : ''}`;
+            div.innerHTML = `<span>${d}</span>`;
+            const dayLogs = state.logs.filter(l => l.date === dateStr);
+            if (dayLogs.length > 0) {
+                const db = document.createElement('div'); db.className = 'dot-box';
+                dayLogs.forEach(log => {
+                    const tk = state.tickets.find(t => t.id === log.ticketId);
+                    if (tk) { const dot = document.createElement('div'); dot.className = 'dot'; dot.style.backgroundColor = tk.color; db.appendChild(dot); }
+                });
+                div.appendChild(db);
+            }
+            div.onclick = () => showDayHistory(dateStr, `${m+1}月${d}日`);
+            g.appendChild(div);
+        }
+
+        const todayUsageList = document.getElementById('todayUsageList');
+        const todayLogs = state.logs.filter(l => l.date === todayStr);
+        todayUsageList.innerHTML = todayLogs.length ? todayLogs.map(l => {
+            const tk = state.tickets.find(t => t.id === l.ticketId);
+            const timeInfo = (tk && tk.timerMin) ? `(${tk.timerMin}分)` : '';
+            return tk ? `<span class="usage-tag" style="background:${tk.color}">${tk.name}${timeInfo}</span>` : '';
+        }).join('') : '<span style="color:var(--text-main); opacity:0.5; font-size:0.7rem; padding:5px;">まだ使用していません</span>';
+    }
+
+    function renderReport() {
+        const content = document.getElementById('reportContent');
+        const y = state.viewDate.getFullYear(), m = state.viewDate.getMonth();
+        const monthLogs = state.logs.filter(l => {
+            const d = new Date(l.timestamp);
+            return d.getFullYear() === y && d.getMonth() === m;
+        });
+        if (state.tickets.length === 0) { content.innerHTML = "チケットがありません"; return; }
+        let html = `<div style="margin-bottom:15px; font-size:0.9rem;">${m+1}月の合計使用回数: ${monthLogs.length}回</div>`;
+        state.tickets.forEach(tk => {
+            const count = monthLogs.filter(l => l.ticketId === tk.id).length;
+            const max = Math.max(...state.tickets.map(t => monthLogs.filter(l => l.ticketId === t.id).length), 1);
+            const percent = (count / max) * 100;
+            html += `<div class="report-item"><div style="display:flex; justify-content:space-between; font-size:0.8rem;"><span>${tk.name}</span><span>${count}回</span></div><div class="bar-bg"><div class="bar-fill" style="width:${percent}%; background:${tk.color}"></div></div></div>`;
+        });
+        content.innerHTML = html;
+    }
+
+    function renderTicketLists() {
+        document.getElementById('ticketListSetting').innerHTML = state.tickets.map(tk => `
+            <div class="ticket-card">
+                <span>
+                    <span style="color:${tk.color}">●</span> ${tk.name} 
+                    ${tk.timerMin ? '('+tk.timerMin+'分)' : ''} 
+                    <span style="font-size:0.7rem; color:var(--text-main); opacity:0.6; margin-left:5px;">
+                        (${DAY_NAMES[tk.resetDay]}リセット)
+                    </span>
+                </span>
+                <button class="delete-btn admin-only" onclick="deleteTicket(${tk.id})">削除</button>
+            </div>
+        `).join('');
+        
+        document.getElementById('useList').innerHTML = state.tickets.map(tk => `
+            <button class="full-btn ${tk.currentCount >= tk.limit ? 'disabled' : ''}" onclick="useTicket(${tk.id})" style="margin-bottom:8px; background-color:${tk.color}; border:2px solid rgba(0,0,0,0.05); color:#333;">
+                ${tk.name} (${tk.currentCount}/${tk.limit}回) 
+                ${tk.timerMin ? '<br><small>' + tk.timerMin + '分</small>' : ''}
+                <br><small style="font-size:0.7rem; opacity:0.7;">${DAY_NAMES[tk.resetDay]}曜リセット</small>
+            </button>
+        `).join('') || '<p style="text-align:center;">追加から追加してください</p>';
+    }
+
+    function handleUseBtnClick() { if (state.isChildMode) { alert("子供モード中です。"); return; } openModal('useModal'); }
+    function handleTimerOverlayClick(e) { if (state.isChildMode && state.activeTimer) return; closeModal(); }
+    function handleBannerClick() { if (state.isChildMode && !isAlarming) { alert("子供モード中は操作できません。"); return; } openModal('timerModal'); }
+    function requestModeChange() { const pwInput = document.getElementById('pwInput'); pwInput.value = ""; document.getElementById('pwTitle').innerText = (state.password === "") ? "パスワード作成" : "本人確認"; document.getElementById('pwModal').style.display = 'flex'; }
+    function confirmPw() { const val = document.getElementById('pwInput').value; if (val.length !== 4) return; if (state.password === "") { state.password = val; state.isChildMode = true; } else { if (val === state.password) { state.isChildMode = !state.isChildMode; } else { alert("失敗"); return; } } save(); applyModeUI(); closeModal(); }
+    function initColorPicker() { const c = document.getElementById('colorSelector'); c.innerHTML = COLORS.map((col, i) => `<div class="color-dot ${i===0?'selected':''}" style="width:30px; height:30px; border-radius:50%; background:${col}; cursor:pointer; border:2px solid transparent;" onclick="selectColor(this, '${col}')"></div>`).join(''); }
+    function selectColor(el, color) { document.querySelectorAll('.color-dot').forEach(d => d.style.borderColor = 'transparent'); el.style.borderColor = state.isDarkMode ? '#fff' : '#4a4a4a'; selectedColor = color; }
+    
+    function addTicket() { 
+        const n = document.getElementById('tkName').value; if (!n) return; 
+        const resetDay = document.getElementById('tkResetDay').value;
+        state.tickets.push({ id: Date.now(), name: n, limit: parseInt(document.getElementById('tkLimit').value || 3), timerMin: parseInt(document.getElementById('tkTimer').value) || null, resetDay: parseInt(resetDay), currentCount: 0, lastResetDate: Date.now(), color: selectedColor }); 
+        save(); renderTicketLists(); render(); closeModal(); document.getElementById('tkName').value = ''; 
+    }
+    
+    function useTicket(id) { 
+        const tk = state.tickets.find(t => t.id === id); 
+        if (tk.currentCount >= tk.limit) return; 
+        if (tk.timerMin && "Notification" in window && Notification.permission === "default") {
+            Notification.requestPermission();
+        }
+        const now = new Date(); 
+        state.logs.push({ id: Date.now(), ticketId: id, date: `${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}`, timestamp: now.getTime() }); 
+        tk.currentCount++; 
+        if (tk.timerMin) { 
+            state.activeTimer = { endTime: Date.now() + tk.timerMin * 60000, name: tk.name }; 
+            isAlarming = false; 
+            startTimerLogic(); 
+            openModal('timerModal'); 
+        } 
+        save(); closeModal(); render(); 
+    }
+
+    function startTimerLogic() { 
+        document.getElementById('activeTimerBanner').style.display = 'block'; 
+        if (timerInterval) clearInterval(timerInterval); 
+        timerInterval = setInterval(() => { 
+            const r = state.activeTimer.endTime - Date.now(); 
+            if (r <= 0) { 
+                clearInterval(timerInterval); 
+                isAlarming = true; 
+                applyModeUI(); 
+                document.getElementById('alarmSound').play(); 
+                if ("Notification" in window && Notification.permission === "granted") {
+                    new Notification("時間終了！", { body: `${state.activeTimer.name} の時間が終わりました`, vibrate: [200, 100, 200] });
+                }
+                openModal('timerModal'); 
+            } else { 
+                const m = Math.floor(r/60000), s = Math.floor((r%60000)/1000); 
+                document.getElementById('timerDisplay').innerText = document.getElementById('bannerTime').innerText = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`; 
+            } 
+        }, 1000); 
+    }
+
+    function stopTimer() { state.activeTimer = null; isAlarming = false; document.getElementById('activeTimerBanner').style.display = 'none'; document.getElementById('alarmSound').pause(); document.getElementById('alarmSound').currentTime = 0; applyModeUI(); save(); closeModal(); }
+    function deleteTicket(id) { state.tickets = state.tickets.filter(t => t.id !== id); save(); renderTicketLists(); render(); }
+    function showDayHistory(dateStr, label) { document.getElementById('historyDateTitle').innerText = label; const items = state.logs.filter(l => l.date === dateStr); document.getElementById('historyItems').innerHTML = items.length ? items.map(l => { const tk = state.tickets.find(t => t.id === l.ticketId); return `<div class="ticket-card"><span>${tk ? tk.name : '済'}</span><button class="delete-btn admin-only" onclick="deleteLog(${l.id})">取消</button></div>`; }).join('') : '記録なし'; openModal('historyModal'); }
+    function deleteLog(logId) { const log = state.logs.find(l => l.id === logId); if (log) { const tk = state.tickets.find(t => t.id === log.ticketId); if (tk) tk.currentCount = Math.max(0, tk.currentCount - 1); state.logs = state.logs.filter(l => l.id !== logId); save(); render(); closeModal(); } }
+    
+    function openModal(id) { 
+        document.getElementById(id).style.display = 'flex'; 
+        if (id === 'settingModal' || id === 'useModal') renderTicketLists(); 
+        if (id === 'reportModal') renderReport(); 
+    }
+    
+    function closeModal(e) { if (e && e.target.classList.contains('overlay')) e.target.style.display = 'none'; else if (!e) document.querySelectorAll('.overlay').forEach(el => el.style.display = 'none'); }
+    function moveMonth(diff) { state.viewDate.setMonth(state.viewDate.getMonth() + diff); render(); }
+    window.onload = init;
+</script>
+</body>
+</html>

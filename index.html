@@ -2,10 +2,9 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>ご褒美チケット管理</title>
 
-    <!-- PWA追加部分 -->
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#aadd33">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -16,7 +15,6 @@
         });
       }
     </script>
-    <!-- /PWA追加部分 -->
 
     <style>
         :root {
@@ -105,6 +103,20 @@
             border-bottom: 1px solid #ffe58f; cursor: pointer; display: none; color: #856404;
         }
 
+        .sponsor-banner {
+            flex-shrink: 0; margin: 6px 10px; border-radius: 10px; overflow: hidden; cursor: pointer; text-decoration: none; display: block;
+        }
+        .sponsor-recruiting {
+            background: linear-gradient(135deg, var(--accent-light), rgba(170,221,51,0.05));
+            border: 1.5px dashed var(--accent); border-radius: 10px; padding: 10px 15px;
+            display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+        }
+        .sponsor-recruiting-left { display: flex; flex-direction: column; gap: 2px; }
+        .sponsor-recruiting-title { font-size: 0.8rem; color: var(--accent); }
+        .sponsor-recruiting-sub { font-size: 0.7rem; color: var(--text-main); opacity: 0.6; font-weight: 400; }
+        .sponsor-recruiting-btn { background: var(--accent); color: #333; border: none; border-radius: 8px; padding: 6px 12px; font-size: 0.75rem; cursor: pointer; white-space: nowrap; font-weight: 700; }
+        .sponsor-image-banner { width: 100%; height: 60px; object-fit: cover; border-radius: 10px; display: block; }
+
         .action-area { 
             flex-shrink: 0; padding: 15px; background: var(--bg-card);
             border-top-left-radius: 20px; border-top-right-radius: 20px;
@@ -114,16 +126,15 @@
         
         .full-btn { 
             width: 100%; padding: 15px; border: none; border-radius: 12px; font-size: 1rem; 
-            cursor: pointer; transition: transform 0.1s; 
-            color: var(--text-main); 
+            cursor: pointer; transition: transform 0.1s; color: var(--text-main); 
         }
         .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        
         .btn-neutral { background-color: var(--bg-btn-neutral); }
         .btn-setting { background-color: #e0e0e0; color: #333; }
         .btn-report { background-color: #ffd700; color: #333; }
         .btn-add { background-color: #4dabf7; color: #333; }
         .btn-use { background-color: var(--accent); color: #333; box-shadow: 0 3px 0 rgba(0,0,0,0.2); }
+        .btn-danger { background-color: #ff6b6b; color: #fff; }
 
         .overlay {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
@@ -142,6 +153,7 @@
         
         .timer-display { font-size: 3rem; text-align: center; margin: 20px 0; color: var(--accent); font-family: monospace; }
         .delete-btn { color: #ff6b6b; border: none; background: none; font-size: 0.8rem; cursor: pointer; }
+        .edit-btn { color: #4dabf7; border: none; background: none; font-size: 0.8rem; cursor: pointer; margin-right: 8px; }
         .disabled { filter: grayscale(1); opacity: 0.5; pointer-events: none; }
 
         .admin-only { display: block; }
@@ -158,6 +170,32 @@
         .report-item { margin-bottom: 12px; }
         .bar-bg { width: 100%; height: 8px; background: rgba(0,0,0,0.05); border-radius: 4px; overflow: hidden; margin-top: 4px; }
         .bar-fill { height: 100%; transition: width 0.5s ease; }
+
+        /* グラフ */
+        .graph-tabs { display: flex; gap: 6px; margin-bottom: 15px; }
+        .graph-tab { flex: 1; padding: 8px; border: none; border-radius: 8px; background: var(--bg-btn-neutral); color: var(--text-main); font-size: 0.8rem; cursor: pointer; }
+        .graph-tab.active { background: var(--accent); color: #333; }
+        .graph-container { margin-bottom: 15px; }
+        .graph-bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 0.75rem; }
+        .graph-label { width: 60px; text-align: right; flex-shrink: 0; opacity: 0.7; }
+        .graph-bar-wrap { flex: 1; background: rgba(0,0,0,0.05); border-radius: 4px; height: 20px; overflow: hidden; }
+        .graph-bar { height: 100%; border-radius: 4px; transition: width 0.5s ease; display: flex; align-items: center; padding-left: 6px; font-size: 0.7rem; color: #333; }
+
+        /* 並び替え */
+        .ticket-card.dragging { opacity: 0.5; }
+        .drag-handle { cursor: grab; color: #999; margin-right: 8px; font-size: 1rem; }
+
+        /* ホーム画面追加ガイド */
+        .install-guide {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            background: var(--bg-card); border-radius: 20px 20px 0 0;
+            padding: 20px; z-index: 200; box-shadow: 0 -5px 20px rgba(0,0,0,0.2);
+            transform: translateY(100%); transition: transform 0.3s ease;
+        }
+        .install-guide.show { transform: translateY(0); }
+        .install-guide-title { font-size: 1rem; color: var(--accent); margin-bottom: 10px; text-align: center; }
+        .install-guide-step { font-size: 0.8rem; color: var(--text-main); margin-bottom: 8px; padding: 8px; background: var(--bg-main); border-radius: 8px; }
+        .install-guide-close { width: 100%; margin-top: 10px; }
     </style>
 </head>
 <body id="mainBody">
@@ -182,6 +220,8 @@
         <div id="todayUsageList" class="today-usage-list"></div>
     </div>
 
+    <div id="sponsorArea" class="sponsor-banner"></div>
+
     <div class="action-area">
         <div class="btn-row">
             <button class="full-btn btn-setting" onclick="openModal('settingModal')">設定</button>
@@ -193,15 +233,24 @@
         </div>
     </div>
 
+    <!-- 設定モーダル -->
     <div id="settingModal" class="overlay" onclick="closeModal(event)">
         <div class="modal" onclick="event.stopPropagation()">
             <span class="modal-title">アプリ設定</span>
             <div style="background: rgba(0,0,0,0.03); padding: 10px; border-radius: 10px; margin-bottom: 15px;">
                 <label style="font-size: 0.8rem;">ダークモード</label>
-                <button id="darkToggleBtn" class="full-btn btn-neutral" onclick="toggleDarkMode()" style="margin-top:5px; padding:8px;">切り替え</button>
+                <button class="full-btn btn-neutral" onclick="toggleDarkMode()" style="margin-top:5px; padding:8px;">切り替え</button>
                 <hr style="border:0; border-top:1px solid rgba(0,0,0,0.1); margin:10px 0;">
                 <label style="font-size: 0.8rem;">子供モード (制限)</label>
-                <button id="modeToggleBtn" class="full-btn btn-neutral" onclick="requestModeChange()" style="margin-top:5px; padding:8px;">切り替える</button>
+                <button class="full-btn btn-neutral" onclick="requestModeChange()" style="margin-top:5px; padding:8px;">切り替える</button>
+                <hr style="border:0; border-top:1px solid rgba(0,0,0,0.1); margin:10px 0;">
+                <label style="font-size: 0.8rem;">毎日のリマインダー通知</label>
+                <div style="display:flex; gap:8px; margin-top:5px; align-items:center;">
+                    <input type="time" id="reminderTime" style="flex:1;" value="09:00">
+                    <button class="full-btn btn-neutral" onclick="setReminder()" style="padding:8px; width:auto; white-space:nowrap;">設定</button>
+                    <button class="full-btn btn-neutral" onclick="clearReminder()" style="padding:8px; width:auto; white-space:nowrap;">解除</button>
+                </div>
+                <div id="reminderStatus" style="font-size:0.75rem; color:#999; margin-top:4px;"></div>
             </div>
             <div class="admin-only" style="margin-top:20px;">
                 <span class="modal-title" style="font-size:0.9rem;">登録済みチケット一覧</span>
@@ -211,9 +260,11 @@
         </div>
     </div>
 
+    <!-- チケット追加モーダル -->
     <div id="addTicketModal" class="overlay" onclick="closeModal(event)">
         <div class="modal" onclick="event.stopPropagation()">
-            <span class="modal-title">新規チケット追加</span>
+            <span class="modal-title" id="addTicketTitle">新規チケット追加</span>
+            <input type="hidden" id="editTicketId">
             <input type="text" id="tkName" placeholder="チケット名">
             <input type="number" id="tkLimit" value="3" min="1" placeholder="週の上限枚数">
             <input type="number" id="tkTimer" placeholder="タイマー(分・任意)" min="1">
@@ -225,13 +276,18 @@
             </select>
             <div style="margin: 10px 0; font-size:0.8rem;">色を選択:</div>
             <div class="color-selector" id="colorSelector" style="display:grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 20px;"></div>
-            <button class="full-btn btn-use" onclick="addTicket()">登録する</button>
+            <button class="full-btn btn-use" onclick="saveTicket()">保存する</button>
         </div>
     </div>
 
+    <!-- 集計モーダル -->
     <div id="reportModal" class="overlay" onclick="closeModal(event)">
         <div class="modal" onclick="event.stopPropagation()">
-            <span class="modal-title">今月の集計</span>
+            <span class="modal-title">集計</span>
+            <div class="graph-tabs">
+                <button class="graph-tab active" onclick="switchGraph('weekly', this)">週間</button>
+                <button class="graph-tab" onclick="switchGraph('monthly', this)">月間</button>
+            </div>
             <div id="reportContent"></div>
             <button class="full-btn btn-neutral" onclick="closeModal()" style="margin-top:15px;">閉じる</button>
         </div>
@@ -239,11 +295,31 @@
 
     <div id="pwModal" class="overlay"><div class="modal"><span class="modal-title" id="pwTitle">認証</span><input type="password" id="pwInput" maxlength="4" pattern="\d*" inputmode="numeric" style="text-align:center; font-size:1.5rem; letter-spacing: 1rem; color:var(--text-main);"><div class="btn-row"><button class="full-btn btn-neutral" onclick="closeModal()">戻る</button><button class="full-btn btn-use" onclick="confirmPw()">確定</button></div></div></div>
     
-    <div id="useModal" class="overlay" onclick="closeModal(event)"><div class="modal" onclick="event.stopPropagation()"><span class="modal-title" id="ticketUsageTitle">チケット使用</span><div id="useList"></div></div></div>
+    <div id="useModal" class="overlay" onclick="closeModal(event)"><div class="modal" onclick="event.stopPropagation()"><span class="modal-title">チケット使用</span><div id="useList"></div></div></div>
     
     <div id="timerModal" class="overlay" onclick="handleTimerOverlayClick(event)"><div class="modal" onclick="event.stopPropagation()"><span class="modal-title" id="timerTitle">タイマー</span><div class="timer-display" id="timerDisplay">00:00</div><div id="timerStopContainer" class="timer-stop-container"><button class="full-btn btn-use" onclick="stopTimer()">タイマーを終了する</button></div><p id="timerChildMsg" style="display:none; text-align:center; font-size:0.8rem; color:#999;">（子供モード中は終了できません）</p></div></div>
     
     <div id="historyModal" class="overlay" onclick="closeModal(event)"><div class="modal" onclick="event.stopPropagation()"><span class="modal-title" id="historyDateTitle">履歴</span><div id="historyItems"></div></div></div>
+
+    <!-- 削除確認モーダル -->
+    <div id="confirmModal" class="overlay">
+        <div class="modal" onclick="event.stopPropagation()">
+            <span class="modal-title">確認</span>
+            <p id="confirmMessage" style="text-align:center; margin-bottom:20px; font-size:0.9rem;"></p>
+            <div class="btn-row">
+                <button class="full-btn btn-neutral" onclick="closeModal()">キャンセル</button>
+                <button class="full-btn btn-danger" id="confirmOkBtn">削除する</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ホーム画面追加ガイド -->
+    <div class="install-guide" id="installGuide">
+        <div class="install-guide-title">🎁 もっと便利に使おう！</div>
+        <p style="font-size:0.8rem; text-align:center; margin-bottom:12px; opacity:0.7;">ホーム画面に追加するとアプリみたいに使えます</p>
+        <div id="installSteps"></div>
+        <button class="full-btn btn-use install-guide-close" onclick="closeInstallGuide()">閉じる</button>
+    </div>
 </div>
 
 <audio id="alarmSound" src="audio/alarm.mp3" preload="auto"></audio>
@@ -252,32 +328,155 @@
     const COLORS = ['#FFADAD', '#FFD6A5', '#FDFFB6', '#CAFFBF', '#9BF6FF', '#A0C4FF', '#BDB2FF', '#FFC6FF', '#C1E1C1', '#FFB347'];
     const DAY_NAMES = ['日', '月', '火', '水', '木', '金', '土'];
     let selectedColor = COLORS[0];
-    let state = { viewDate: new Date(), tickets: [], logs: [], activeTimer: null, isChildMode: false, password: "", isDarkMode: false };
+    let state = { viewDate: new Date(), tickets: [], logs: [], activeTimer: null, isChildMode: false, password: "", isDarkMode: false, reminderTime: null };
     let timerInterval = null;
     let isAlarming = false;
+    let currentGraphMode = 'weekly';
 
+    const sponsors = [];
+    const SPONSOR_CONTACT = "your@email.com";
+
+    // ========== 初期化 ==========
     function init() {
         const saved = localStorage.getItem('reward_ticket_v_final_notif');
         if (saved) {
             const parsed = JSON.parse(saved);
             Object.assign(state, parsed);
-            state.viewDate = new Date(); 
+            state.viewDate = new Date();
         }
-        if(state.isDarkMode) document.body.classList.add('dark-mode');
+        if (state.isDarkMode) document.body.classList.add('dark-mode');
         applyModeUI();
         initColorPicker();
         render();
+        renderSponsorBanner();
+        checkWeeklyReset();
+        updateReminderStatus();
         if (state.activeTimer) startTimerLogic();
+        setTimeout(showInstallGuide, 2000);
     }
 
     function save() { localStorage.setItem('reward_ticket_v_final_notif', JSON.stringify(state)); }
 
+    // ========== ホーム画面追加ガイド ==========
+    function showInstallGuide() {
+        if (localStorage.getItem('installGuideShown')) return;
+        if (window.matchMedia('(display-mode: standalone)').matches) return;
+        const guide = document.getElementById('installGuide');
+        const steps = document.getElementById('installSteps');
+        const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        if (isIOS) {
+            steps.innerHTML = `
+                <div class="install-guide-step">① 下の共有ボタン（四角から矢印）をタップ</div>
+                <div class="install-guide-step">②「ホーム画面に追加」をタップ</div>
+                <div class="install-guide-step">③「追加」をタップして完了！</div>`;
+        } else {
+            steps.innerHTML = `
+                <div class="install-guide-step">① ブラウザ右上のメニュー（︙）をタップ</div>
+                <div class="install-guide-step">②「ホーム画面に追加」をタップ</div>
+                <div class="install-guide-step">③「追加」をタップして完了！</div>`;
+        }
+        guide.classList.add('show');
+    }
+
+    function closeInstallGuide() {
+        document.getElementById('installGuide').classList.remove('show');
+        localStorage.setItem('installGuideShown', '1');
+    }
+
+    // ========== スポンサー ==========
+    function renderSponsorBanner() {
+        const area = document.getElementById('sponsorArea');
+        if (sponsors.length === 0) {
+            area.innerHTML = `
+                <div class="sponsor-recruiting">
+                    <div class="sponsor-recruiting-left">
+                        <div class="sponsor-recruiting-title">📢 スポンサー募集中</div>
+                        <div class="sponsor-recruiting-sub">月額10,000円で広告掲載できます</div>
+                    </div>
+                    <button class="sponsor-recruiting-btn" onclick="contactSponsor()">お問い合わせ</button>
+                </div>`;
+        } else {
+            const s = sponsors[Math.floor(Math.random() * sponsors.length)];
+            area.innerHTML = `<a href="${s.url}" target="_blank" rel="noopener" class="sponsor-banner"><img src="${s.image}" alt="${s.alt}" class="sponsor-image-banner"></a>`;
+        }
+    }
+
+    function contactSponsor() {
+        window.location.href = `mailto:${SPONSOR_CONTACT}?subject=スポンサー掲載のお問い合わせ&body=広告掲載について相談させてください。`;
+    }
+
+    // ========== 週次リセット & 通知 ==========
+    function checkWeeklyReset() {
+        const now = new Date();
+        state.tickets.forEach(tk => {
+            const last = new Date(tk.lastResetDate);
+            const resetDay = tk.resetDay;
+            const daysSinceLast = Math.floor((now - last) / 86400000);
+            if (daysSinceLast >= 7) {
+                tk.currentCount = 0;
+                tk.lastResetDate = now.getTime();
+                sendNotification('チケットリセット！', `「${tk.name}」の週チケットがリセットされました 🎫`);
+            }
+        });
+        save();
+    }
+
+    // ========== 通知 ==========
+    function sendNotification(title, body) {
+        if ("Notification" in window && Notification.permission === "granted") {
+            new Notification(title, { body, icon: 'icons/icon-192.png' });
+        }
+    }
+
+    function requestNotificationPermission() {
+        if ("Notification" in window && Notification.permission === "default") {
+            Notification.requestPermission();
+        }
+    }
+
+    // ========== リマインダー ==========
+    function setReminder() {
+        const time = document.getElementById('reminderTime').value;
+        if (!time) return;
+        requestNotificationPermission();
+        state.reminderTime = time;
+        save();
+        scheduleReminder(time);
+        updateReminderStatus();
+        alert(`毎日${time}にリマインダーを設定しました！`);
+    }
+
+    function clearReminder() {
+        state.reminderTime = null;
+        save();
+        updateReminderStatus();
+    }
+
+    function updateReminderStatus() {
+        const el = document.getElementById('reminderStatus');
+        if (!el) return;
+        el.textContent = state.reminderTime ? `現在の設定: 毎日 ${state.reminderTime}` : '未設定';
+        if (state.reminderTime) document.getElementById('reminderTime').value = state.reminderTime;
+    }
+
+    function scheduleReminder(time) {
+        const [h, m] = time.split(':').map(Number);
+        const now = new Date();
+        const next = new Date();
+        next.setHours(h, m, 0, 0);
+        if (next <= now) next.setDate(next.getDate() + 1);
+        const diff = next - now;
+        setTimeout(() => {
+            sendNotification('ご褒美チケット管理', '今日もチケット管理をしよう！🎫');
+            scheduleReminder(time);
+        }, diff);
+    }
+
+    // ========== ダークモード・モード ==========
     function toggleDarkMode() {
         state.isDarkMode = !state.isDarkMode;
         document.body.classList.toggle('dark-mode', state.isDarkMode);
-        save();
-        render(); 
-        initColorPicker();
+        save(); render(); initColorPicker();
     }
 
     function applyModeUI() {
@@ -298,6 +497,7 @@
         }
     }
 
+    // ========== カレンダー描画 ==========
     function render() {
         const y = state.viewDate.getFullYear(), m = state.viewDate.getMonth();
         document.getElementById('currentMonthLabel').innerText = `${y}年${m + 1}月`;
@@ -305,9 +505,7 @@
         ['日','月','火','水','木','金','土'].forEach((w, i) => g.innerHTML += `<div class="weekday ${i===0?'sun':''} ${i===6?'sat':''}">${w}</div>`);
         const f = new Date(y, m, 1).getDay(), ld = new Date(y, m + 1, 0).getDate();
         for (let i = 0; i < f; i++) g.innerHTML += '<div class="day other-month"></div>';
-        
         const todayStr = `${new Date().getFullYear()}-${new Date().getMonth()+1}-${new Date().getDate()}`;
-        
         for (let d = 1; d <= ld; d++) {
             const div = document.createElement('div');
             const dateStr = `${y}-${m+1}-${d}`;
@@ -325,7 +523,6 @@
             div.onclick = () => showDayHistory(dateStr, `${m+1}月${d}日`);
             g.appendChild(div);
         }
-
         const todayUsageList = document.getElementById('todayUsageList');
         const todayLogs = state.logs.filter(l => l.date === todayStr);
         todayUsageList.innerHTML = todayLogs.length ? todayLogs.map(l => {
@@ -335,112 +532,210 @@
         }).join('') : '<span style="color:var(--text-main); opacity:0.5; font-size:0.7rem; padding:5px;">まだ使用していません</span>';
     }
 
+    // ========== 集計・グラフ ==========
+    function switchGraph(mode, el) {
+        currentGraphMode = mode;
+        document.querySelectorAll('.graph-tab').forEach(t => t.classList.remove('active'));
+        el.classList.add('active');
+        renderReport();
+    }
+
     function renderReport() {
         const content = document.getElementById('reportContent');
-        const y = state.viewDate.getFullYear(), m = state.viewDate.getMonth();
-        const monthLogs = state.logs.filter(l => {
-            const d = new Date(l.timestamp);
-            return d.getFullYear() === y && d.getMonth() === m;
-        });
         if (state.tickets.length === 0) { content.innerHTML = "チケットがありません"; return; }
-        let html = `<div style="margin-bottom:15px; font-size:0.9rem;">${m+1}月の合計使用回数: ${monthLogs.length}回</div>`;
+        if (currentGraphMode === 'weekly') {
+            renderWeeklyGraph(content);
+        } else {
+            renderMonthlyGraph(content);
+        }
+    }
+
+    function renderWeeklyGraph(content) {
+        const now = new Date();
+        const day = now.getDay();
+        const weekStart = new Date(now); weekStart.setDate(now.getDate() - day); weekStart.setHours(0,0,0,0);
+        const weekLogs = state.logs.filter(l => new Date(l.timestamp) >= weekStart);
+        let html = `<div style="margin-bottom:15px; font-size:0.9rem;">今週の合計使用回数: ${weekLogs.length}回</div><div class="graph-container">`;
+        const maxCount = Math.max(...state.tickets.map(tk => weekLogs.filter(l => l.ticketId === tk.id).length), 1);
         state.tickets.forEach(tk => {
-            const count = monthLogs.filter(l => l.ticketId === tk.id).length;
-            const max = Math.max(...state.tickets.map(t => monthLogs.filter(l => l.ticketId === t.id).length), 1);
-            const percent = (count / max) * 100;
-            html += `<div class="report-item"><div style="display:flex; justify-content:space-between; font-size:0.8rem;"><span>${tk.name}</span><span>${count}回</span></div><div class="bar-bg"><div class="bar-fill" style="width:${percent}%; background:${tk.color}"></div></div></div>`;
+            const count = weekLogs.filter(l => l.ticketId === tk.id).length;
+            const percent = (count / Math.max(tk.limit, maxCount)) * 100;
+            html += `<div class="graph-bar-row">
+                <div class="graph-label">${tk.name}</div>
+                <div class="graph-bar-wrap">
+                    <div class="graph-bar" style="width:${percent}%; background:${tk.color};">${count}/${tk.limit}</div>
+                </div>
+            </div>`;
         });
+        html += '</div>';
         content.innerHTML = html;
     }
 
-    function renderTicketLists() {
-        document.getElementById('ticketListSetting').innerHTML = state.tickets.map(tk => `
-            <div class="ticket-card">
-                <span>
-                    <span style="color:${tk.color}">●</span> ${tk.name} 
-                    ${tk.timerMin ? '('+tk.timerMin+'分)' : ''} 
-                    <span style="font-size:0.7rem; color:var(--text-main); opacity:0.6; margin-left:5px;">
-                        (${DAY_NAMES[tk.resetDay]}リセット)
-                    </span>
-                </span>
-                <button class="delete-btn admin-only" onclick="deleteTicket(${tk.id})">削除</button>
-            </div>
-        `).join('');
-        
-        document.getElementById('useList').innerHTML = state.tickets.map(tk => `
-            <button class="full-btn ${tk.currentCount >= tk.limit ? 'disabled' : ''}" onclick="useTicket(${tk.id})" style="margin-bottom:8px; background-color:${tk.color}; border:2px solid rgba(0,0,0,0.05); color:#333;">
-                ${tk.name} (${tk.currentCount}/${tk.limit}回) 
-                ${tk.timerMin ? '<br><small>' + tk.timerMin + '分</small>' : ''}
-                <br><small style="font-size:0.7rem; opacity:0.7;">${DAY_NAMES[tk.resetDay]}曜リセット</small>
-            </button>
-        `).join('') || '<p style="text-align:center;">追加から追加してください</p>';
+    function renderMonthlyGraph(content) {
+        const y = state.viewDate.getFullYear(), m = state.viewDate.getMonth();
+        const monthLogs = state.logs.filter(l => { const d = new Date(l.timestamp); return d.getFullYear() === y && d.getMonth() === m; });
+        let html = `<div style="margin-bottom:15px; font-size:0.9rem;">${m+1}月の合計使用回数: ${monthLogs.length}回</div><div class="graph-container">`;
+        const maxCount = Math.max(...state.tickets.map(tk => monthLogs.filter(l => l.ticketId === tk.id).length), 1);
+        state.tickets.forEach(tk => {
+            const count = monthLogs.filter(l => l.ticketId === tk.id).length;
+            const percent = (count / maxCount) * 100;
+            html += `<div class="graph-bar-row">
+                <div class="graph-label">${tk.name}</div>
+                <div class="graph-bar-wrap">
+                    <div class="graph-bar" style="width:${percent}%; background:${tk.color};">${count}回</div>
+                </div>
+            </div>`;
+        });
+        html += '</div>';
+        content.innerHTML = html;
     }
 
+    // ========== チケット一覧（並び替え・編集・削除）==========
+    function renderTicketLists() {
+        const list = document.getElementById('ticketListSetting');
+        list.innerHTML = state.tickets.map((tk, idx) => `
+            <div class="ticket-card" draggable="true" ondragstart="dragStart(${idx})" ondragover="dragOver(event, ${idx})" ondrop="drop(event)" style="cursor:default;">
+                <span>
+                    <span class="drag-handle admin-only">⠿</span>
+                    <span style="color:${tk.color}">●</span> ${tk.name}
+                    ${tk.timerMin ? '('+tk.timerMin+'分)' : ''}
+                    <span style="font-size:0.7rem; opacity:0.6; margin-left:5px;">(${DAY_NAMES[tk.resetDay]}リセット)</span>
+                </span>
+                <span>
+                    <button class="edit-btn admin-only" onclick="openEditTicket(${tk.id})">編集</button>
+                    <button class="delete-btn admin-only" onclick="confirmDeleteTicket(${tk.id}, '${tk.name}')">削除</button>
+                </span>
+            </div>`).join('');
+
+        document.getElementById('useList').innerHTML = state.tickets.map(tk => `
+            <button class="full-btn ${tk.currentCount >= tk.limit ? 'disabled' : ''}" onclick="useTicket(${tk.id})" style="margin-bottom:8px; background-color:${tk.color}; border:2px solid rgba(0,0,0,0.05); color:#333;">
+                ${tk.name} (${tk.currentCount}/${tk.limit}回)
+                ${tk.timerMin ? '<br><small>' + tk.timerMin + '分</small>' : ''}
+                <br><small style="font-size:0.7rem; opacity:0.7;">${DAY_NAMES[tk.resetDay]}曜リセット</small>
+            </button>`).join('') || '<p style="text-align:center;">追加から追加してください</p>';
+    }
+
+    // ========== 並び替え ==========
+    let dragSrcIdx = null;
+    function dragStart(idx) { dragSrcIdx = idx; }
+    function dragOver(e, idx) { e.preventDefault(); }
+    function drop(e) {
+        e.preventDefault();
+        const targetIdx = [...document.querySelectorAll('#ticketListSetting .ticket-card')].indexOf(e.currentTarget);
+        if (dragSrcIdx === null || targetIdx === -1 || dragSrcIdx === targetIdx) return;
+        const moved = state.tickets.splice(dragSrcIdx, 1)[0];
+        state.tickets.splice(targetIdx, 0, moved);
+        dragSrcIdx = null;
+        save(); renderTicketLists();
+    }
+
+    // ========== チケット追加・編集 ==========
+    function openEditTicket(id) {
+        const tk = state.tickets.find(t => t.id === id);
+        if (!tk) return;
+        document.getElementById('addTicketTitle').innerText = 'チケット編集';
+        document.getElementById('editTicketId').value = id;
+        document.getElementById('tkName').value = tk.name;
+        document.getElementById('tkLimit').value = tk.limit;
+        document.getElementById('tkTimer').value = tk.timerMin || '';
+        document.getElementById('tkResetDay').value = tk.resetDay;
+        selectedColor = tk.color;
+        initColorPicker(tk.color);
+        openModal('addTicketModal');
+    }
+
+    function saveTicket() {
+        const n = document.getElementById('tkName').value; if (!n) return;
+        const editId = document.getElementById('editTicketId').value;
+        const resetDay = parseInt(document.getElementById('tkResetDay').value);
+        const limit = parseInt(document.getElementById('tkLimit').value || 3);
+        const timerMin = parseInt(document.getElementById('tkTimer').value) || null;
+        if (editId) {
+            const tk = state.tickets.find(t => t.id === parseInt(editId));
+            if (tk) { tk.name = n; tk.limit = limit; tk.timerMin = timerMin; tk.resetDay = resetDay; tk.color = selectedColor; }
+        } else {
+            state.tickets.push({ id: Date.now(), name: n, limit, timerMin, resetDay, currentCount: 0, lastResetDate: Date.now(), color: selectedColor });
+        }
+        document.getElementById('editTicketId').value = '';
+        document.getElementById('addTicketTitle').innerText = '新規チケット追加';
+        save(); renderTicketLists(); render(); closeModal();
+        document.getElementById('tkName').value = '';
+    }
+
+    // ========== 削除確認 ==========
+    function confirmDeleteTicket(id, name) {
+        document.getElementById('confirmMessage').innerText = `「${name}」を削除しますか？\n使用履歴も全て削除されます。`;
+        document.getElementById('confirmOkBtn').onclick = () => { deleteTicket(id); closeModal(); };
+        document.getElementById('confirmModal').style.display = 'flex';
+    }
+
+    function confirmDeleteLog(logId) {
+        document.getElementById('confirmMessage').innerText = 'この使用履歴を取り消しますか？';
+        document.getElementById('confirmOkBtn').onclick = () => { deleteLog(logId); closeModal(); };
+        document.getElementById('confirmModal').style.display = 'flex';
+    }
+
+    // ========== チケット使用 ==========
+    function useTicket(id) {
+        const tk = state.tickets.find(t => t.id === id);
+        if (tk.currentCount >= tk.limit) return;
+        requestNotificationPermission();
+        const now = new Date();
+        state.logs.push({ id: Date.now(), ticketId: id, date: `${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}`, timestamp: now.getTime() });
+        tk.currentCount++;
+
+        // 残り1枚通知
+        if (tk.currentCount === tk.limit - 1) {
+            sendNotification('残り1枚！', `「${tk.name}」のチケットが残り1枚です ⚠️`);
+        }
+        // 使い切り通知
+        if (tk.currentCount >= tk.limit) {
+            sendNotification('使い切り！', `「${tk.name}」の今週チケットを使い切りました！`);
+        }
+
+        if (tk.timerMin) {
+            state.activeTimer = { endTime: Date.now() + tk.timerMin * 60000, name: tk.name };
+            isAlarming = false;
+            startTimerLogic();
+            openModal('timerModal');
+        }
+        save(); closeModal(); render();
+    }
+
+    // ========== タイマー ==========
+    function startTimerLogic() {
+        document.getElementById('activeTimerBanner').style.display = 'block';
+        if (timerInterval) clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            const r = state.activeTimer.endTime - Date.now();
+            if (r <= 0) {
+                clearInterval(timerInterval);
+                isAlarming = true;
+                applyModeUI();
+                document.getElementById('alarmSound').play();
+                sendNotification('時間終了！', `${state.activeTimer.name} の時間が終わりました`);
+                openModal('timerModal');
+            } else {
+                const m = Math.floor(r/60000), s = Math.floor((r%60000)/1000);
+                document.getElementById('timerDisplay').innerText = document.getElementById('bannerTime').innerText = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+            }
+        }, 1000);
+    }
+
+    function stopTimer() { state.activeTimer = null; isAlarming = false; document.getElementById('activeTimerBanner').style.display = 'none'; document.getElementById('alarmSound').pause(); document.getElementById('alarmSound').currentTime = 0; applyModeUI(); save(); closeModal(); }
+
+    // ========== その他 ==========
+    function deleteTicket(id) { state.tickets = state.tickets.filter(t => t.id !== id); state.logs = state.logs.filter(l => l.ticketId !== id); save(); renderTicketLists(); render(); }
+    function deleteLog(logId) { const log = state.logs.find(l => l.id === logId); if (log) { const tk = state.tickets.find(t => t.id === log.ticketId); if (tk) tk.currentCount = Math.max(0, tk.currentCount - 1); state.logs = state.logs.filter(l => l.id !== logId); save(); render(); closeModal(); } }
+    function showDayHistory(dateStr, label) { document.getElementById('historyDateTitle').innerText = label; const items = state.logs.filter(l => l.date === dateStr); document.getElementById('historyItems').innerHTML = items.length ? items.map(l => { const tk = state.tickets.find(t => t.id === l.ticketId); return `<div class="ticket-card"><span>${tk ? tk.name : '済'}</span><button class="delete-btn admin-only" onclick="confirmDeleteLog(${l.id})">取消</button></div>`; }).join('') : '記録なし'; openModal('historyModal'); }
     function handleUseBtnClick() { if (state.isChildMode) { alert("子供モード中です。"); return; } openModal('useModal'); }
     function handleTimerOverlayClick(e) { if (state.isChildMode && state.activeTimer) return; closeModal(); }
     function handleBannerClick() { if (state.isChildMode && !isAlarming) { alert("子供モード中は操作できません。"); return; } openModal('timerModal'); }
     function requestModeChange() { const pwInput = document.getElementById('pwInput'); pwInput.value = ""; document.getElementById('pwTitle').innerText = (state.password === "") ? "パスワード作成" : "本人確認"; document.getElementById('pwModal').style.display = 'flex'; }
     function confirmPw() { const val = document.getElementById('pwInput').value; if (val.length !== 4) return; if (state.password === "") { state.password = val; state.isChildMode = true; } else { if (val === state.password) { state.isChildMode = !state.isChildMode; } else { alert("失敗"); return; } } save(); applyModeUI(); closeModal(); }
-    function initColorPicker() { const c = document.getElementById('colorSelector'); c.innerHTML = COLORS.map((col, i) => `<div class="color-dot ${i===0?'selected':''}" style="width:30px; height:30px; border-radius:50%; background:${col}; cursor:pointer; border:2px solid transparent;" onclick="selectColor(this, '${col}')"></div>`).join(''); }
+    function initColorPicker(selected) { const c = document.getElementById('colorSelector'); c.innerHTML = COLORS.map((col) => `<div class="color-dot" style="width:30px; height:30px; border-radius:50%; background:${col}; cursor:pointer; border:2px solid ${(selected||selectedColor)===col?(state.isDarkMode?'#fff':'#4a4a4a'):'transparent'};" onclick="selectColor(this, '${col}')"></div>`).join(''); }
     function selectColor(el, color) { document.querySelectorAll('.color-dot').forEach(d => d.style.borderColor = 'transparent'); el.style.borderColor = state.isDarkMode ? '#fff' : '#4a4a4a'; selectedColor = color; }
-    
-    function addTicket() { 
-        const n = document.getElementById('tkName').value; if (!n) return; 
-        const resetDay = document.getElementById('tkResetDay').value;
-        state.tickets.push({ id: Date.now(), name: n, limit: parseInt(document.getElementById('tkLimit').value || 3), timerMin: parseInt(document.getElementById('tkTimer').value) || null, resetDay: parseInt(resetDay), currentCount: 0, lastResetDate: Date.now(), color: selectedColor }); 
-        save(); renderTicketLists(); render(); closeModal(); document.getElementById('tkName').value = ''; 
-    }
-    
-    function useTicket(id) { 
-        const tk = state.tickets.find(t => t.id === id); 
-        if (tk.currentCount >= tk.limit) return; 
-        if (tk.timerMin && "Notification" in window && Notification.permission === "default") {
-            Notification.requestPermission();
-        }
-        const now = new Date(); 
-        state.logs.push({ id: Date.now(), ticketId: id, date: `${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}`, timestamp: now.getTime() }); 
-        tk.currentCount++; 
-        if (tk.timerMin) { 
-            state.activeTimer = { endTime: Date.now() + tk.timerMin * 60000, name: tk.name }; 
-            isAlarming = false; 
-            startTimerLogic(); 
-            openModal('timerModal'); 
-        } 
-        save(); closeModal(); render(); 
-    }
-
-    function startTimerLogic() { 
-        document.getElementById('activeTimerBanner').style.display = 'block'; 
-        if (timerInterval) clearInterval(timerInterval); 
-        timerInterval = setInterval(() => { 
-            const r = state.activeTimer.endTime - Date.now(); 
-            if (r <= 0) { 
-                clearInterval(timerInterval); 
-                isAlarming = true; 
-                applyModeUI(); 
-                document.getElementById('alarmSound').play(); 
-                if ("Notification" in window && Notification.permission === "granted") {
-                    new Notification("時間終了！", { body: `${state.activeTimer.name} の時間が終わりました`, vibrate: [200, 100, 200] });
-                }
-                openModal('timerModal'); 
-            } else { 
-                const m = Math.floor(r/60000), s = Math.floor((r%60000)/1000); 
-                document.getElementById('timerDisplay').innerText = document.getElementById('bannerTime').innerText = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`; 
-            } 
-        }, 1000); 
-    }
-
-    function stopTimer() { state.activeTimer = null; isAlarming = false; document.getElementById('activeTimerBanner').style.display = 'none'; document.getElementById('alarmSound').pause(); document.getElementById('alarmSound').currentTime = 0; applyModeUI(); save(); closeModal(); }
-    function deleteTicket(id) { state.tickets = state.tickets.filter(t => t.id !== id); save(); renderTicketLists(); render(); }
-    function showDayHistory(dateStr, label) { document.getElementById('historyDateTitle').innerText = label; const items = state.logs.filter(l => l.date === dateStr); document.getElementById('historyItems').innerHTML = items.length ? items.map(l => { const tk = state.tickets.find(t => t.id === l.ticketId); return `<div class="ticket-card"><span>${tk ? tk.name : '済'}</span><button class="delete-btn admin-only" onclick="deleteLog(${l.id})">取消</button></div>`; }).join('') : '記録なし'; openModal('historyModal'); }
-    function deleteLog(logId) { const log = state.logs.find(l => l.id === logId); if (log) { const tk = state.tickets.find(t => t.id === log.ticketId); if (tk) tk.currentCount = Math.max(0, tk.currentCount - 1); state.logs = state.logs.filter(l => l.id !== logId); save(); render(); closeModal(); } }
-    
-    function openModal(id) { 
-        document.getElementById(id).style.display = 'flex'; 
-        if (id === 'settingModal' || id === 'useModal') renderTicketLists(); 
-        if (id === 'reportModal') renderReport(); 
-    }
-    
+    function openModal(id) { document.getElementById(id).style.display = 'flex'; if (id === 'settingModal' || id === 'useModal') renderTicketLists(); if (id === 'reportModal') renderReport(); }
     function closeModal(e) { if (e && e.target.classList.contains('overlay')) e.target.style.display = 'none'; else if (!e) document.querySelectorAll('.overlay').forEach(el => el.style.display = 'none'); }
     function moveMonth(diff) { state.viewDate.setMonth(state.viewDate.getMonth() + diff); render(); }
     window.onload = init;
